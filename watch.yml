@@ -1,0 +1,21 @@
+name: usdt-watch
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # 30분마다 (비공개 저장소 무료 한도 월 2,000분 안에 맞춤)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: usdt-watch
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python watch.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TRONGRID_API_KEY: ${{ secrets.TRONGRID_API_KEY }}
+      - run: |
+          git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add state.json && git commit -m "update balances" && git push || true
