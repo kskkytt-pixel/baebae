@@ -55,7 +55,10 @@ def telegram(text):
             sys.exit(1)  # 상태를 저장하지 않아 다음 실행 때 다시 알림을 시도
 
 def main():
-    wallets = json.load(open("wallets.json", encoding="utf-8"))
+    names = json.load(open("wallets.json", encoding="utf-8"))
+    SKIP = "(감시안함)"  # 이름 끝에 이게 붙은 지갑은 감시하지 않고, 알림에 이름만 표시
+    labels = {a: n.replace(SKIP, "").strip() for a, n in names.items()}
+    wallets = {a: labels[a] for a, n in names.items() if not n.strip().endswith(SKIP)}
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
     # 예전 형식(잔고 숫자)이면 새 형식으로 다시 시작
     if any(not isinstance(v, dict) for v in state.values()):
@@ -84,7 +87,7 @@ def main():
             amt = int(t["value"]) / 10 ** int(t["token_info"].get("decimals", 6))
             incoming = t["to"] == addr
             other = t["from"] if incoming else t["to"]
-            other_name = wallets.get(other, other[:6] + "…" + other[-4:])
+            other_name = labels.get(other, other[:6] + "…" + other[-4:])
             when = time.strftime("%m/%d %H:%M", time.gmtime(t["block_timestamp"] / 1000 + 9 * 3600))
             msgs.append(f"{'🟢 입금' if incoming else '🔴 출금'} {name}  {amt:,.2f} USDT\n"
                         f"{'보낸 곳' if incoming else '받는 곳'}: {other_name}\n"
